@@ -1,39 +1,301 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f5f1"><meta name="description" content="One ticket. Concurrent buyers. Watch real PostgreSQL transactions race, then discover three ways to protect your data.">
-<title>Race Condition Lab — See concurrency happen.</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">
-</head>
-<body>
-<aside class="sidebar">
-  <a class="brand" href="/" aria-label="Race Condition Lab home"><img src="/favicon.svg" alt=""><span>race condition<span class="brand-sub">LABORATORY</span></span></a>
-  <div class="sidebar-label">THE PLAYGROUND <span>01</span></div>
-  <div class="scenario-nav"><span class="scenario-icon">▤</span><div>The last ticket<small>Concurrency, made visible</small></div><span class="tiny-dot"></span></div>
-  <div class="sidebar-label methods-label">PICK YOUR APPROACH</div>
-  <nav aria-label="Concurrency strategies" id="strategy-nav"></nav>
-  <div class="sidebar-card"><span class="card-spark">✳</span><strong>Less theory.<br>More “oh, I get it.”</strong><p>Run an experiment.<br>Follow each transaction.<br>See why the outcome changes.</p></div>
-  <div class="sidebar-bottom"><span class="connection-dot" id="db-dot"></span><span id="db-label">Connecting to PostgreSQL</span><span class="version">v0.1</span></div>
-</aside>
-<div class="workspace">
-  <header class="topbar"><div class="breadcrumb">Playground <span>/</span> <strong>The last ticket</strong></div><div class="top-actions"><span class="live-badge"><i></i> REAL DATABASE</span><button class="icon-button" id="theme-toggle" aria-label="Switch color theme" title="Switch color theme">◐</button><a href="#how-it-works" class="guide-link">Field notes <span>↗</span></a></div></header>
-  <main>
-    <section class="page-intro"><div class="eyebrow"><span></span> EXPERIMENT 001 <b>·</b> THE LAST TICKET</div><div class="title-row"><div><h1>One ticket. <em>Too many buyers.</em></h1><p>What happens when everyone clicks “Book” at the same time?<br>Watch the race unfold. Then change the rules.</p></div><button class="share-button" id="share">↗ <span>Share setup</span></button></div></section>
-    <section class="experiment" aria-label="Experiment controls and live visualization">
-      <div class="experiment-toolbar"><div class="active-approach"><span id="approach-dot"></span><strong id="approach-name">No protection</strong><span class="approach-badge" id="approach-badge">THE PROBLEM</span></div><span class="experiment-status" id="experiment-status"><i></i> Ready to experiment</span></div>
-      <div class="controls"><label>CONCURRENT BUYERS <span class="range-wrap"><input id="buyers" type="range" min="2" max="12" value="5"><output id="buyers-value" for="buyers">05</output></span></label><div class="control-divider"></div><label class="delay-control">PROCESSING DELAY <span class="range-wrap"><input title="Deliberate delay for observing the race; this is not a performance benchmark" id="delay" type="range" min="0" max="1200" step="100" value="600"><output id="delay-value" for="delay">600 <small>ms</small></output></span></label><button id="run" class="run-button"><span>▶</span> Run experiment <kbd>↵</kbd></button></div>
-      <div class="arena" id="arena"><div class="arena-grid"></div><div class="arena-caption"><span class="pulse-dot"></span> LIVE TRANSACTION VIEW <span class="arena-isolation">READ COMMITTED</span></div>
-        <div class="scene"><div class="buyers-column"><div class="node-label">THE BUYERS <span id="buyer-count-label">05 CLIENTS</span></div><div id="buyer-nodes"></div></div><div class="connections" aria-hidden="true"><svg viewBox="0 0 200 280" preserveAspectRatio="none" id="connection-lines"></svg><span class="wire-label" id="wire-label">parallel requests</span></div><div class="database-column"><div class="db-halo"></div><div class="database-node"><div class="db-heading"><span>▤</span> ticket_inventory <span class="db-green-dot"></span></div><div class="ticket-art"><span class="ticket-notch left"></span><span class="ticket-notch right"></span><div class="ticket-code">ADMIT ONE <span>↗</span></div><div class="ticket-name">The last seat.</div><div class="ticket-bottom"><span>GENERAL ADMISSION</span><span class="barcode">▎▍▏▎▍▍▏▍▎▏</span></div></div><div class="db-stock"><span>remaining</span><strong id="stock-value">1 <small>ticket</small></strong></div></div><span class="database-note">PostgreSQL · one shared row</span></div></div>
-        <div class="arena-footer"><div class="legend"><span><i class="legend-dot idle"></i> Ready</span><span><i class="legend-dot reading"></i> In flight</span><span><i class="legend-dot booked"></i> Booked</span><span><i class="legend-dot rejected"></i> Rejected</span></div><span id="arena-note">Coordinated start · deliberate processing delay.</span></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f5f1" />
+    <meta
+      name="description"
+      content="One ticket. Concurrent buyers. Watch real PostgreSQL transactions race, then discover three ways to protect your data."
+    />
+    <title>Race Condition Lab — See concurrency happen.</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Race Condition Lab home"
+        ><img src="/favicon.svg" alt="" /><span
+          >race condition<span class="brand-sub">LABORATORY</span></span
+        ></a
+      >
+      <div class="sidebar-label">THE PLAYGROUND <span>01</span></div>
+      <div class="scenario-nav">
+        <span class="scenario-icon">▤</span>
+        <div>The last ticket<small>Concurrency, made visible</small></div>
+        <span class="tiny-dot"></span>
       </div>
-      <div class="metrics" aria-live="polite"><div class="metric"><span>TICKETS AVAILABLE</span><strong>01<small>shared inventory</small></strong></div><div class="metric"><span>SUCCESSFUL BOOKINGS</span><strong id="sold-value">—<small>waiting for a run</small></strong></div><div class="metric"><span>REJECTED REQUESTS</span><strong id="rejected-value">—<small>nothing to reject yet</small></strong></div><div class="metric"><span>EXPERIMENT TIME</span><strong id="duration-value">—<small>measured on the server</small></strong></div></div>
-      <div class="verdict" id="verdict"><span class="verdict-icon">↳</span><p><strong>The setup is simple. The outcome isn’t.</strong> Start with no protection. Can five buyers book the same ticket?</p></div>
-    </section>
-    <div id="error-banner" class="error-banner" role="alert" hidden></div>
-    <section class="details-grid"><div class="timeline-panel"><div class="panel-heading"><div><span class="panel-symbol">≋</span><h2>Transaction timeline</h2><span class="count-badge" id="event-count">0 events</span></div><button id="follow" class="text-button" aria-pressed="true"><i></i> Auto-follow</button></div><div class="timeline-header"><span>TIME</span><span>BUYER</span><span>WHAT HAPPENED</span></div><div id="timeline" class="timeline" role="log" aria-label="Live transaction events"><div class="timeline-empty"><span>⌁</span><strong>A little chaos, coming right up.</strong><p>Run the experiment to see each transaction,<br>from the first read to the final commit.</p><div class="empty-lines"><i></i><i></i><i></i></div></div></div><div class="panel-foot"><span id="run-id">No experiment yet</span><button class="text-button" id="export" disabled>↓ Export JSON</button></div></div>
-    <div class="explanation-panel" id="how-it-works"><div class="panel-heading"><div><span class="panel-symbol">⌘</span><h2>Under the hood</h2></div><span class="language-label">SQL</span></div><div class="explanation-body"><div class="explanation-kicker" id="code-kicker">01 / THE NAIVE APPROACH</div><h3 id="explanation-title">A check is not a guarantee.</h3><p id="explanation-copy"></p><div class="code-block"><div class="code-heading"><span><i></i><i></i><i></i></span><span id="code-filename">booking.sql</span><button id="copy-sql" aria-label="Copy SQL">⧉</button></div><pre><code id="sql-code"></code></pre></div><div class="takeaway"><span>↳</span><p id="takeaway"></p></div></div></div></section>
-    <footer class="page-footer"><span>Built to make the invisible visible.</span><div>Java + PostgreSQL <span>·</span> Real transactions. Intentional chaos.</div></footer>
-  </main>
-</div><div class="toast" id="toast" role="status"></div><script type="module" src="/app.js"></script>
-</body></html>
+      <div class="sidebar-label methods-label">PICK YOUR APPROACH</div>
+      <nav aria-label="Concurrency strategies" id="strategy-nav"></nav>
+      <div class="sidebar-card">
+        <span class="card-spark">✳</span
+        ><strong>Less theory.<br />More “oh, I get it.”</strong>
+        <p>
+          Run an experiment.<br />Follow each transaction.<br />See why the
+          outcome changes.
+        </p>
+      </div>
+      <div class="sidebar-bottom">
+        <span class="connection-dot" id="db-dot"></span
+        ><span id="db-label">Connecting to PostgreSQL</span
+        ><span class="version">v0.1</span>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="breadcrumb">
+          Playground <span>/</span> <strong>The last ticket</strong>
+        </div>
+        <div class="top-actions">
+          <span class="live-badge"><i></i> REAL DATABASE</span
+          ><button
+            class="icon-button"
+            id="theme-toggle"
+            aria-label="Switch color theme"
+            title="Switch color theme"
+          >
+            ◐</button
+          ><a href="#how-it-works" class="guide-link"
+            >Field notes <span>↗</span></a
+          >
+        </div>
+      </header>
+      <main>
+        <section class="page-intro">
+          <div class="eyebrow">
+            <span></span> EXPERIMENT 001 <b>·</b> THE LAST TICKET
+          </div>
+          <div class="title-row">
+            <div>
+              <h1>One ticket. <em>Too many buyers.</em></h1>
+              <p>
+                What happens when everyone clicks “Book” at the same time?<br />Watch
+                the race unfold. Then change the rules.
+              </p>
+            </div>
+            <button class="share-button" id="share">
+              ↗ <span>Share setup</span>
+            </button>
+          </div>
+        </section>
+        <section
+          class="experiment"
+          aria-label="Experiment controls and live visualization"
+        >
+          <div class="experiment-toolbar">
+            <div class="active-approach">
+              <span id="approach-dot"></span
+              ><strong id="approach-name">No protection</strong
+              ><span class="approach-badge" id="approach-badge"
+                >THE PROBLEM</span
+              >
+            </div>
+            <span class="experiment-status" id="experiment-status"
+              ><i></i> Ready to experiment</span
+            >
+          </div>
+          <div class="controls">
+            <label
+              >CONCURRENT BUYERS
+              <span class="range-wrap"
+                ><input
+                  id="buyers"
+                  type="range"
+                  min="2"
+                  max="12"
+                  value="5"
+                /><output id="buyers-value" for="buyers">05</output></span
+              ></label
+            >
+            <div class="control-divider"></div>
+            <label class="delay-control"
+              >PROCESSING DELAY
+              <span class="range-wrap"
+                ><input
+                  title="Deliberate delay for observing the race; this is not a performance benchmark"
+                  id="delay"
+                  type="range"
+                  min="0"
+                  max="1200"
+                  step="100"
+                  value="600"
+                /><output id="delay-value" for="delay"
+                  >600 <small>ms</small></output
+                ></span
+              ></label
+            ><button id="run" class="run-button">
+              <span>▶</span> Run experiment <kbd>↵</kbd>
+            </button>
+          </div>
+          <div class="arena" id="arena">
+            <div class="arena-grid"></div>
+            <div class="arena-caption">
+              <span class="pulse-dot"></span> LIVE TRANSACTION VIEW
+              <span class="arena-isolation">READ COMMITTED</span>
+            </div>
+            <div class="scene">
+              <div class="buyers-column">
+                <div class="node-label">
+                  THE BUYERS <span id="buyer-count-label">05 CLIENTS</span>
+                </div>
+                <div id="buyer-nodes"></div>
+              </div>
+              <div class="connections" aria-hidden="true">
+                <svg
+                  viewBox="0 0 200 280"
+                  preserveAspectRatio="none"
+                  id="connection-lines"
+                ></svg
+                ><span class="wire-label" id="wire-label"
+                  >parallel requests</span
+                >
+              </div>
+              <div class="database-column">
+                <div class="db-halo"></div>
+                <div class="database-node">
+                  <div class="db-heading">
+                    <span>▤</span> ticket_inventory
+                    <span class="db-green-dot"></span>
+                  </div>
+                  <div class="ticket-art">
+                    <span class="ticket-notch left"></span
+                    ><span class="ticket-notch right"></span>
+                    <div class="ticket-code">ADMIT ONE <span>↗</span></div>
+                    <div class="ticket-name">The last seat.</div>
+                    <div class="ticket-bottom">
+                      <span>GENERAL ADMISSION</span
+                      ><span class="barcode">▎▍▏▎▍▍▏▍▎▏</span>
+                    </div>
+                  </div>
+                  <div class="db-stock">
+                    <span>remaining</span
+                    ><strong id="stock-value">1 <small>ticket</small></strong>
+                  </div>
+                </div>
+                <span class="database-note">PostgreSQL · one shared row</span>
+              </div>
+            </div>
+            <div class="arena-footer">
+              <div class="legend">
+                <span><i class="legend-dot idle"></i> Ready</span
+                ><span><i class="legend-dot reading"></i> In flight</span
+                ><span><i class="legend-dot booked"></i> Booked</span
+                ><span><i class="legend-dot rejected"></i> Rejected</span>
+              </div>
+              <span id="arena-note"
+                >Coordinated start · deliberate processing delay.</span
+              >
+            </div>
+          </div>
+          <div class="metrics" aria-live="polite">
+            <div class="metric">
+              <span>TICKETS AVAILABLE</span
+              ><strong>01<small>shared inventory</small></strong>
+            </div>
+            <div class="metric">
+              <span>SUCCESSFUL BOOKINGS</span
+              ><strong id="sold-value"
+                >—<small>waiting for a run</small></strong
+              >
+            </div>
+            <div class="metric">
+              <span>REJECTED REQUESTS</span
+              ><strong id="rejected-value"
+                >—<small>nothing to reject yet</small></strong
+              >
+            </div>
+            <div class="metric">
+              <span>EXPERIMENT TIME</span
+              ><strong id="duration-value"
+                >—<small>measured on the server</small></strong
+              >
+            </div>
+          </div>
+          <div class="verdict" id="verdict">
+            <span class="verdict-icon">↳</span>
+            <p>
+              <strong>The setup is simple. The outcome isn’t.</strong> Start
+              with no protection. Can five buyers book the same ticket?
+            </p>
+          </div>
+        </section>
+        <div id="error-banner" class="error-banner" role="alert" hidden></div>
+        <section class="details-grid">
+          <div class="timeline-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="panel-symbol">≋</span>
+                <h2>Transaction timeline</h2>
+                <span class="count-badge" id="event-count">0 events</span>
+              </div>
+              <button id="follow" class="text-button" aria-pressed="true">
+                <i></i> Auto-follow
+              </button>
+            </div>
+            <div class="timeline-header">
+              <span>TIME</span><span>BUYER</span><span>WHAT HAPPENED</span>
+            </div>
+            <div
+              id="timeline"
+              class="timeline"
+              role="log"
+              aria-label="Live transaction events"
+            >
+              <div class="timeline-empty">
+                <span>⌁</span><strong>A little chaos, coming right up.</strong>
+                <p>
+                  Run the experiment to see each transaction,<br />from the
+                  first read to the final commit.
+                </p>
+                <div class="empty-lines"><i></i><i></i><i></i></div>
+              </div>
+            </div>
+            <div class="panel-foot">
+              <span id="run-id">No experiment yet</span
+              ><button class="text-button" id="export" disabled>
+                ↓ Export JSON
+              </button>
+            </div>
+          </div>
+          <div class="explanation-panel" id="how-it-works">
+            <div class="panel-heading">
+              <div>
+                <span class="panel-symbol">⌘</span>
+                <h2>Under the hood</h2>
+              </div>
+              <span class="language-label">SQL</span>
+            </div>
+            <div class="explanation-body">
+              <div class="explanation-kicker" id="code-kicker">
+                01 / THE NAIVE APPROACH
+              </div>
+              <h3 id="explanation-title">A check is not a guarantee.</h3>
+              <p id="explanation-copy"></p>
+              <div class="code-block">
+                <div class="code-heading">
+                  <span><i></i><i></i><i></i></span
+                  ><span id="code-filename">booking.sql</span
+                  ><button id="copy-sql" aria-label="Copy SQL">⧉</button>
+                </div>
+                <pre><code id="sql-code"></code></pre>
+              </div>
+              <div class="takeaway">
+                <span>↳</span>
+                <p id="takeaway"></p>
+              </div>
+            </div>
+          </div>
+        </section>
+        <footer class="page-footer">
+          <span>Built to make the invisible visible.</span>
+          <div>
+            Java + PostgreSQL <span>·</span> Real transactions. Intentional
+            chaos.
+          </div>
+        </footer>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
