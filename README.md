@@ -76,6 +76,20 @@ Run state is isolated by UUID. The server limits concurrency to two experiments,
 | `DB_USER` | `lab` |
 | `DB_PASSWORD` | `lab-local-only` |
 
+### Deploy on Render
+
+The repository includes `Dockerfile` and `render.yaml`. In Render, create a Blueprint from this repository. The Blueprint defines a free Docker web service, a free PostgreSQL database, database environment references, and `/api/health` as the health check. Review the hosting plan and current free-tier limitations before applying it; free databases may expire and free services may sleep. Do not select a paid plan unless you intend to pay for it.
+
+A Docker image can also be built and run on any compatible host:
+
+```sh
+docker build -t race-condition-lab .
+# Set DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD to your dedicated database.
+docker run --rm -p 8088:8088 --env-file .env race-condition-lab
+```
+
+`DB_HOST`, `DB_PORT`, and `DB_NAME` can construct the JDBC URL automatically; `JDBC_URL` overrides them. Inside containers the database host must be reachable from that container, not the host's `localhost`.
+
 For a hosted demo, deploy the Java service and a dedicated PostgreSQL database. Set the JDBC connection variables and production database credentials through your host. The JDBC user needs table creation and DML permissions in its dedicated database/schema. Use TLS as required by the database provider. Ensure the reverse proxy passes streaming responses without buffering; Vercel static hosting alone cannot execute this Java backend.
 
 The included Compose credentials are for local development only. For a public installation, use HTTPS and put a per-IP request limit in front of the experiment endpoint. The service limits active experiments but does not implement per-user quotas. Results are ephemeral and the interface is not a booking system.
@@ -88,7 +102,7 @@ The included Compose credentials are for local development only. For a public in
 python3 scripts/test_http.py
 ```
 
-Browser smoke checklist: run all four approaches, change sliders, inspect the event log, copy SQL/setup, export JSON, toggle theme, and test a narrow viewport. Changes are local; no hosted demo or new GitHub repository has been published yet.
+Browser smoke checklist: run all four approaches, change sliders, inspect the event log, copy SQL/setup, export JSON, toggle theme, and test a narrow viewport. Source: [akarshiev/race-condition-lab](https://github.com/akarshiev/race-condition-lab). A public demo URL will be added once the hosting deployment is verified.
 
 ## Sources
 
