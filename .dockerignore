@@ -1,0 +1,5 @@
+.git
+lib
+build
+.env
+*.log

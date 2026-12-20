@@ -45,7 +45,7 @@ public final class App {
     }
     private record Frame(String type,String data) {}
     public static void main(String[] args) throws Exception {
-        Lab lab=new Lab(env("JDBC_URL","jdbc:postgresql://localhost:55432/racelab?connectTimeout=3&socketTimeout=15"),env("DB_USER","lab"),env("DB_PASSWORD","lab-local-only"));
+        Lab lab=new Lab(env("JDBC_URL","jdbc:postgresql://"+env("DB_HOST","localhost")+":"+env("DB_PORT",System.getenv("DB_HOST")==null?"55432":"5432")+"/"+env("DB_NAME","racelab")+"?connectTimeout=3&socketTimeout=15"),env("DB_USER","lab"),env("DB_PASSWORD","lab-local-only"));
         lab.initialize();
         HttpServer server=HttpServer.create(new InetSocketAddress(Integer.parseInt(env("PORT","8088"))),32);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());

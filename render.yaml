@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: race-condition-lab
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: race-condition-lab-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: race-condition-lab-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: race-condition-lab-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: race-condition-lab-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: race-condition-lab-db
+          property: password
+databases:
+  - name: race-condition-lab-db
+    plan: free
+    databaseName: racelab
+    user: lab
+    ipAllowList: []
